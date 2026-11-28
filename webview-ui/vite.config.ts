@@ -24,7 +24,7 @@ interface DecodedCache {
 
 // ── Vite plugin ───────────────────────────────────────────────────────────────
 
-function browserMockAssetsPlugin(): Plugin {
+export function browserMockAssetsPlugin(): Plugin {
   const assetsDir = path.resolve(__dirname, 'public/assets');
   // Default for production builds; configResolved below rewrites this to
   // track the actual build.outDir, so vite build calls that override outDir

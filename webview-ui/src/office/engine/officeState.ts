@@ -153,6 +153,10 @@ export class OfficeState {
     this.areaMappings = mappings;
   }
 
+  /** Optional per-character wander tiles (bot-campus: keep each character in its own room).
+   *  Unset characters wander anywhere walkable, as before. */
+  wanderAreas: Map<number, Array<{ col: number; row: number }>> | null = null;
+
   constructor(layout?: OfficeLayout) {
     this.layout = layout || createDefaultLayout();
     this.tileMap = layoutToTileMap(this.layout);
@@ -1235,7 +1239,14 @@ export class OfficeState {
       } else {
         // Temporarily unblock own seat so character can pathfind to it
         this.withOwnSeatUnblocked(ch, () =>
-          updateCharacter(ch, dt, this.walkableTiles, this.seats, this.tileMap, this.blockedTiles),
+          updateCharacter(
+            ch,
+            dt,
+            this.wanderAreas?.get(ch.id) ?? this.walkableTiles,
+            this.seats,
+            this.tileMap,
+            this.blockedTiles,
+          ),
         );
       }
 
