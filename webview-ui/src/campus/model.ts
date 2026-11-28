@@ -1,6 +1,8 @@
 import type { AgentStatus, Member, RoomSpec, Snapshot } from './types.js';
 
 export const MAX_SHOWN = 6;
+/** A room draws at most this many characters, helpers included. */
+export const MAX_DRAWN = 9;
 
 const T3_ORDER: Record<AgentStatus, number> = { running: 0, error: 1, idle: 2, settled: 3 };
 
@@ -30,18 +32,40 @@ export function buildRooms(snap: Snapshot): { grok: RoomSpec[]; t3: RoomSpec[] }
         roomKey: key,
       };
     });
+    // Background helpers: one extra typing character per running subagent, after the bots.
+    const helpers: Member[] = [];
+    for (const bot of room.bots) {
+      for (let i = 0; i < (bot.activeSubagents ?? 0); i++) {
+        helpers.push({
+          charId: next++,
+          kind: 'grok',
+          name: `${bot.name} helper${(bot.activeSubagents ?? 0) > 1 ? ` ${i + 1}` : ''}`,
+          status: 'active',
+          working: true,
+          bot,
+          helperOf: bot,
+          roomKey: key,
+        });
+      }
+    }
+    const routines = room.bots.flatMap((b) => b.routines ?? []);
     const active = members.filter((m) => m.working).length;
     const solo = members.length === 1 && members[0].name === room.name;
     const bits = solo ? [] : [plural(members.length, 'bot')];
     if (active) bits.push(solo ? 'working' : `${active} active`);
+    if (helpers.length) bits.push(plural(helpers.length, 'helper'));
+    const baseShown = members.slice(0, MAX_SHOWN);
     return {
       key,
       kind: 'grok',
       title: room.name,
       sub: bits.join(' · '),
-      members,
-      shown: members.slice(0, MAX_SHOWN),
+      members: [...members, ...helpers],
+      shown: [...baseShown, ...helpers.slice(0, Math.max(0, MAX_DRAWN - baseShown.length))],
       botRoom: room,
+      routineCount: routines.length,
+      routinesActive: routines.filter((r) => r.enabled).length,
+      helperCount: helpers.length,
     };
   });
 
@@ -71,6 +95,9 @@ export function buildRooms(snap: Snapshot): { grok: RoomSpec[]; t3: RoomSpec[] }
       members,
       shown: members.slice(0, MAX_SHOWN),
       machine,
+      routineCount: 0,
+      routinesActive: 0,
+      helperCount: 0,
     };
   });
   return { grok, t3 };

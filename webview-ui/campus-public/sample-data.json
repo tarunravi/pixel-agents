@@ -25,7 +25,8 @@
               "schedule": "*/15 8-23 * * *",
               "nextRunAt": "2026-11-28T13:15:00.000Z"
             }
-          ]
+          ],
+          "activeSubagents": 2
         },
         {
           "id": "pebble",

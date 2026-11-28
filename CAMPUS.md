@@ -19,6 +19,11 @@ pipeline (`/data.json`, `PUT /api/snapshot`).
   T3 `error` shows the permission bubble.
 - Zoom: only the office grid zooms (pinch, ctrl/⌘+wheel, ctrl/⌘ +/−/0, buttons). Page zoom is
   off (viewport meta, `touch-action`, gesture/wheel/key handlers in `src/campus/pageZoom.ts`).
+- Routines: a room label shows a clock + routine count (grey when all are paused). The list row,
+  bot details, room details and the Now tab (Scheduled next) show each routine's name, schedule,
+  Active/Paused and next run, only from allowlisted snapshot fields.
+- Helpers: `bot.activeSubagents` (0–12) draws that many extra typing characters, named
+  "<bot> helper [n]", in the bot's room (9 characters drawn per room at most).
 
 ## Credits
 

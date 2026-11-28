@@ -235,7 +235,35 @@ button {
   border-radius: 0;
 }
 .cv-room-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
   background: rgba(14, 12, 20, 0.82);
+}
+.cv-room-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0 0.3em;
+  border-radius: 2px;
+  font-size: 0.82em;
+  line-height: 1.3;
+  background: var(--run);
+  color: #0d0c12;
+}
+.cv-badge.is-paused {
+  background: var(--muted);
+}
+.cv-clock {
+  width: 0.95em;
+  height: 0.95em;
 }
 .cv-room.cv-grok .cv-room-title {
   color: #f3e6ff;
@@ -421,6 +449,7 @@ button {
   height: 9px;
   border-radius: 50%;
   background: var(--muted);
+  box-shadow: 0 0 0 1px rgba(236, 232, 246, 0.4);
 }
 .chips {
   list-style: none;
@@ -470,23 +499,87 @@ button {
 }
 .routines {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   padding: 0 4px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 .routines li {
   display: flex;
   flex-direction: column;
-  font-size: 11px;
+  gap: 2px;
+  padding-left: 8px;
+  border-left: 2px solid var(--run);
+  font-size: 12px;
   line-height: 1.3;
 }
-.routines .r-when {
-  color: var(--muted);
+.routines li.paused {
+  border-left-color: var(--line);
+}
+.routines .r-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.routines .r-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .routines li.paused .r-name {
   color: var(--muted);
+}
+.routines .r-when {
+  color: var(--muted);
+  font-size: 11px;
+  padding-left: 18px;
+}
+.clock {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--muted);
+}
+.pill {
+  flex: none;
+  font-size: 10px;
+  padding: 1px 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.pill.on {
+  color: var(--run);
+  border-color: var(--run);
+}
+.rbadge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  padding: 1px 5px;
+  background: var(--run);
+  color: #0d0c12;
+}
+.rbadge.is-paused {
+  background: var(--muted);
+}
+.rbadge .clock {
+  color: inherit;
+  width: 10px;
+  height: 10px;
+}
+.h-routines {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.h-routines .h-sub {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 /* Details */
