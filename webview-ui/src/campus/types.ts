@@ -17,6 +17,8 @@ export interface Bot {
   avatar?: { shape?: string; color?: string };
   status?: BotStatus;
   lastActiveAt?: string;
+  /** Background helpers (subagents) running now: a count only. */
+  activeSubagents?: number;
   routines?: Routine[];
 }
 
@@ -58,6 +60,8 @@ export interface Member {
   working: boolean;
   bot?: Bot;
   agent?: Agent;
+  /** A background helper of `bot` (drawn as an extra typing character in its room). */
+  helperOf?: Bot;
   roomKey: string;
 }
 
@@ -72,4 +76,8 @@ export interface RoomSpec {
   shown: Member[];
   machine?: Machine;
   botRoom?: BotRoom;
+  /** Routines across the room's bots (for the label badge). */
+  routineCount: number;
+  routinesActive: number;
+  helperCount: number;
 }

@@ -488,13 +488,33 @@ function RoomLabel({
       onClick={onClick}
       title={`${room.spec.title} · ${room.spec.sub}`}
     >
-      <span className="cv-room-title">{room.spec.title}</span>
+      <span className="cv-room-title">
+        <span className="cv-room-name">{room.spec.title}</span>
+        {room.spec.routineCount > 0 && (
+          <span
+            className={`cv-badge cv-routines${room.spec.routinesActive ? '' : ' is-paused'}`}
+            title={`${room.spec.routineCount} routine${room.spec.routineCount === 1 ? '' : 's'} (${room.spec.routinesActive} active)`}
+          >
+            <ClockIcon />
+            {room.spec.routineCount}
+          </span>
+        )}
+      </span>
       {o.showSub && (room.spec.sub || extra > 0) && (
         <span className="cv-room-sub">
           {[room.spec.sub, extra > 0 ? `+${extra} not drawn` : ''].filter(Boolean).join(' · ')}
         </span>
       )}
     </button>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg className="cv-clock" viewBox="0 0 12 12" aria-hidden="true">
+      <circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6 3.2V6l2 1.3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
   );
 }
 

@@ -56,3 +56,26 @@ describe('campus layout', () => {
     }
   });
 });
+
+describe('campus model: helpers and routines', () => {
+  it('draws one typing helper per running subagent and counts routines', () => {
+    const snap = structuredClone(sample);
+    const bot = snap.botRooms[0].bots[0];
+    bot.activeSubagents = 3;
+    bot.routines = [
+      { name: 'A', schedule: '0 * * * *', enabled: true },
+      { name: 'B', schedule: '0 9 * * *', enabled: false },
+    ];
+    const { grok } = buildRooms(snap);
+    const room = grok[0];
+    expect(room.helperCount).toBe(3);
+    expect(room.routineCount).toBe(2);
+    expect(room.routinesActive).toBe(1);
+    const helpers = room.members.filter((m) => m.helperOf);
+    expect(helpers).toHaveLength(3);
+    expect(helpers.every((m) => m.working && m.name.startsWith(`${bot.name} helper`))).toBe(true);
+    expect(room.shown.length).toBeLessThanOrEqual(9);
+    const plan = planCampus(grok, [], 40, 60, true);
+    expect(plan.districts[0].rooms[0].seats.size).toBe(room.shown.length);
+  });
+});

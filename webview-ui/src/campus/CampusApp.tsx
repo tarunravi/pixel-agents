@@ -337,20 +337,26 @@ function RoomList({
       {grok.length > 0 && (
         <section className="list-sec grok">
           <h2>
-            Grok bots <span className="count">{grok.reduce((n, r) => n + r.members.length, 0)}</span>
+            Grok bots <span className="count">{grok.reduce((n, r) => n + botsOf(r).length, 0)}</span>
           </h2>
           {grok.map((r) => {
-            const solo = r.members.length === 1 && r.members[0].name === r.title;
+            const bots = botsOf(r);
+            const solo = bots.length === 1 && bots[0].name === r.title;
             return (
               <div key={r.key} className={`room-row${selRoom === r.key ? ' is-sel' : ''}`}>
-                <button type="button" className="room-head" onClick={() => onSelect(solo ? { type: 'member', member: r.members[0] } : { type: 'room', room: r })}>
-                  {solo && <span className="dot" style={{ background: dotColor(r.members[0].bot) }} />}
+                <button type="button" className="room-head" onClick={() => onSelect(solo ? { type: 'member', member: bots[0] } : { type: 'room', room: r })}>
+                  {solo && <span className="dot" style={{ background: dotColor(bots[0].bot) }} />}
                   <span className="room-name">{r.title}</span>
-                  <span className="room-meta">{solo ? BOT_LABEL[r.members[0].status] : r.sub}</span>
+                  <RoutineBadge total={r.routineCount} active={r.routinesActive} />
+                  <span className="room-meta">
+                    {solo
+                      ? [BOT_LABEL[bots[0].status], r.helperCount ? plural(r.helperCount, 'helper') : ''].filter(Boolean).join(' · ')
+                      : r.sub}
+                  </span>
                 </button>
                 {!solo && (
                   <ul className="chips">
-                    {r.members.map((m) => (
+                    {bots.map((m) => (
                       <li key={m.charId}>
                         <button
                           type="button"
@@ -364,7 +370,7 @@ function RoomList({
                     ))}
                   </ul>
                 )}
-                <RoutineLines bots={r.members.map((m) => m.bot!).filter(Boolean)} compact />
+                <RoutineLines bots={bots.map((m) => m.bot!).filter(Boolean)} />
               </div>
             );
           })}
@@ -406,38 +412,95 @@ function RoomList({
   );
 }
 
+function botsOf(r: RoomSpec): Member[] {
+  return r.members.filter((m) => !m.helperOf);
+}
+
+function plural(n: number, one: string): string {
+  return `${n} ${one}${n === 1 ? '' : 's'}`;
+}
+
 function countBy(members: Member[]): Record<string, number> {
   const c: Record<string, number> = {};
   for (const m of members) c[m.status] = (c[m.status] ?? 0) + 1;
   return c;
 }
 
-function routineText(r: Routine): string {
-  const when = r.schedule ? formatSchedule(r.schedule) : r.timing ?? '';
-  const bits = [when, r.enabled ? 'Active' : 'Paused'];
-  if (r.nextRunAt) {
-    const s = shortStamp(r.nextRunAt);
-    if (s) bits.push(`next ${s}`);
-  }
-  return bits.filter(Boolean).join(' · ');
+function whenText(r: Routine): string {
+  return r.schedule ? formatSchedule(r.schedule) : (r.timing ?? '');
 }
 
-function RoutineLines({ bots, compact }: { bots: Bot[]; compact?: boolean }) {
-  const lines = bots.flatMap((b) => (b.routines ?? []).map((r) => ({ bot: b, r })));
-  if (!lines.length) return null;
+/** "next 12:45 AM ET" today, "next Mon, Nov 30, 9:00 AM ET" later; only while it is still ahead. */
+function nextText(r: Routine): string {
+  if (!r.enabled || !r.nextRunAt) return '';
+  const ms = Date.parse(r.nextRunAt);
+  if (!Number.isFinite(ms) || ms < Date.now() - 60_000) return '';
+  const tz = 'America/New_York';
+  const day = (t: number) => new Intl.DateTimeFormat('en-US', { timeZone: tz, dateStyle: 'short' }).format(t);
+  const time = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(ms);
+  if (day(ms) === day(Date.now())) return `next ${time} ET`;
+  if (day(ms) === day(Date.now() + 86_400_000)) return `next tomorrow ${time} ET`;
+  const d = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' }).format(ms);
+  return `next ${d}, ${time} ET`;
+}
+
+function ClockIcon() {
   return (
-    <ul className={`routines${compact ? ' compact' : ''}`}>
-      {lines.map(({ bot, r }, i) => (
-        <li key={i} className={r.enabled ? '' : 'paused'}>
-          <span className="r-name">
-            {bots.length > 1 ? `${bot.name}: ` : ''}
-            {r.name}
-          </span>
-          <span className="r-when">{routineText(r)}</span>
-        </li>
-      ))}
+    <svg className="clock" viewBox="0 0 12 12" aria-hidden="true">
+      <circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6 3.2V6l2 1.3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function RoutineBadge({ total, active }: { total: number; active: number }) {
+  if (!total) return null;
+  return (
+    <span
+      className={`rbadge${active ? '' : ' is-paused'}`}
+      title={`${total} routine${total === 1 ? '' : 's'}, ${active} active`}
+    >
+      <ClockIcon />
+      {total}
+    </span>
+  );
+}
+
+function RoutineItems({ items, showBot }: { items: Array<{ bot: Bot; r: Routine }>; showBot?: boolean }) {
+  return (
+    <ul className="routines">
+      {items.map(({ bot, r }, i) => {
+        const next = nextText(r);
+        return (
+          <li key={i} className={r.enabled ? 'on' : 'paused'}>
+            <span className="r-top">
+              <ClockIcon />
+              <span className="r-name">
+                {showBot ? `${bot.name}: ` : ''}
+                {r.name}
+              </span>
+              <span className={`pill ${r.enabled ? 'on' : 'off'}`}>{r.enabled ? 'Active' : 'Paused'}</span>
+            </span>
+            <span className="r-when">{[whenText(r), next].filter(Boolean).join(' · ')}</span>
+          </li>
+        );
+      })}
     </ul>
   );
+}
+
+function sortRoutines<T extends { r: Routine }>(items: T[]): T[] {
+  return [...items].sort(
+    (a, b) =>
+      Number(b.r.enabled) - Number(a.r.enabled) ||
+      (Date.parse(a.r.nextRunAt ?? '') || Infinity) - (Date.parse(b.r.nextRunAt ?? '') || Infinity),
+  );
+}
+
+function RoutineLines({ bots, showBot }: { bots: Bot[]; showBot?: boolean }) {
+  const items = sortRoutines(bots.flatMap((b) => (b.routines ?? []).map((r) => ({ bot: b, r }))));
+  if (!items.length) return null;
+  return <RoutineItems items={items} showBot={showBot ?? bots.length > 1} />;
 }
 
 function Row({ k, v }: { k: string; v?: string }) {
@@ -470,15 +533,37 @@ function Details({
     const room = roomOf(m);
     if (m.kind === 'grok' && m.bot) {
       const b = m.bot;
+      if (m.helperOf) {
+        return (
+          <div className="details grok">
+            <DetailHead kind="grok" title={m.name} onClear={onClear} color={dotColor(b)} />
+            <Row k="Room" v={room?.title} />
+            <Row k="Helper of" v={b.name} />
+            <Row k="Status" v="Working in the background" />
+            <p className="muted">Background helpers (subagents) are shown as a count only; their work is not published.</p>
+          </div>
+        );
+      }
+      const routines = b.routines ?? [];
+      const on = routines.filter((r) => r.enabled).length;
       return (
         <div className="details grok">
           <DetailHead kind="grok" title={b.name} onClear={onClear} color={dotColor(b)} />
           <Row k="Room" v={room && room.title !== b.name ? room.title : undefined} />
           <Row k="Role" v={b.role} />
           <Row k="Status" v={BOT_LABEL[m.status]} />
+          <Row k="Helpers" v={b.activeSubagents ? `${b.activeSubagents} running` : undefined} />
           <Row k="Last active" v={b.lastActiveAt ? `${shortStamp(b.lastActiveAt)} (${ago(b.lastActiveAt)})` : undefined} />
-          <h3>Routines</h3>
-          {b.routines?.length ? <RoutineLines bots={[b]} /> : <p className="muted">No routines published for this bot.</p>}
+          <h3 className="h-routines">
+            <ClockIcon />
+            Routines{routines.length ? ` · ${routines.length}` : ''}
+            {routines.length ? <span className="h-sub">{on} active</span> : null}
+          </h3>
+          {routines.length ? (
+            <RoutineLines bots={[b]} showBot={false} />
+          ) : (
+            <p className="muted">No routines published for this bot.</p>
+          )}
         </div>
       );
     }
@@ -513,20 +598,34 @@ function Details({
             </li>
           ))}
         </ul>
-        {r.kind === 'grok' && <RoutineLines bots={r.members.map((m) => m.bot!).filter(Boolean)} />}
+        {r.kind === 'grok' && (
+          <>
+            <h3 className="h-routines">
+              <ClockIcon />
+              Routines{r.routineCount ? ` · ${r.routineCount}` : ''}
+              {r.routineCount ? <span className="h-sub">{r.routinesActive} active</span> : null}
+            </h3>
+            {r.routineCount ? (
+              <RoutineLines bots={botsOf(r).map((m) => m.bot!)} />
+            ) : (
+              <p className="muted">No routines published for this room.</p>
+            )}
+          </>
+        )}
       </div>
     );
   }
-  // Nothing selected: what's happening now.
-  const bots = grok.flatMap((r) => r.members);
+  // Nothing selected: what's happening now and what is scheduled next.
+  const bots = grok.flatMap((r) => botsOf(r));
+  const helpers = grok.flatMap((r) => r.members.filter((m) => m.helperOf));
   const threads = t3.flatMap((r) => r.members);
   const active = bots.filter((m) => m.working);
   const running = threads.filter((m) => m.status === 'running');
   const needs = threads.filter((m) => m.status === 'error');
-  const next = bots
-    .flatMap((m) => (m.bot?.routines ?? []).filter((r) => r.enabled && r.nextRunAt).map((r) => ({ m, r })))
-    .sort((a, b) => Date.parse(a.r.nextRunAt!) - Date.parse(b.r.nextRunAt!))
-    .slice(0, 5);
+  const all = sortRoutines(bots.flatMap((m) => (m.bot?.routines ?? []).map((r) => ({ bot: m.bot!, r }))));
+  const scheduled = all.filter((x) => x.r.enabled);
+  const pausedCount = all.length - scheduled.length;
+  const withRoutines = bots.filter((m) => m.bot?.routines?.length).length;
   const group = (title: string, ms: Member[], cls: string) =>
     ms.length > 0 && (
       <>
@@ -550,27 +649,30 @@ function Details({
       <div className="stats">
         <Stat n={bots.length} label="Grok bots" cls="grok" />
         <Stat n={threads.length} label="T3 threads" cls="t3" />
-        <Stat n={running.length + active.length} label="working" cls="run" />
+        <Stat n={running.length + active.length + helpers.length} label="working" cls="run" />
         <Stat n={needs.length} label="need you" cls="err" />
       </div>
-      {group('Working', [...active, ...running], 'st-running')}
+      {group('Working', [...active, ...helpers, ...running], 'st-running')}
       {group('Needs you', needs, 'st-error')}
-      {next.length > 0 && (
-        <>
-          <h3>Next routines</h3>
-          <ul className="routines">
-            {next.map(({ m, r }, i) => (
-              <li key={i}>
-                <span className="r-name">
-                  {m.name}: {r.name}
-                </span>
-                <span className="r-when">{routineText(r)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
+      <h3 className="h-routines">
+        <ClockIcon />
+        Scheduled next{scheduled.length ? ` · ${scheduled.length}` : ''}
+        {pausedCount ? <span className="h-sub">{pausedCount} paused</span> : null}
+      </h3>
+      {scheduled.length ? (
+        <RoutineItems items={scheduled.slice(0, 8)} showBot />
+      ) : (
+        <p className="muted">{all.length ? 'Every routine is paused.' : 'No routines published.'}</p>
       )}
-      {!active.length && !running.length && !needs.length && <p className="muted">All quiet. Tap a room or a character for details.</p>}
+      {all.length > 0 && pausedCount > 0 && scheduled.length > 0 && (
+        <p className="muted">Paused: {all.filter((x) => !x.r.enabled).map((x) => x.r.name).join(', ')}</p>
+      )}
+      <p className="muted">
+        Routines are published for {withRoutines} of {bots.length} bots.
+      </p>
+      {!active.length && !running.length && !needs.length && !helpers.length && (
+        <p className="muted">All quiet. Tap a room or a character for details.</p>
+      )}
     </div>
   );
 }
