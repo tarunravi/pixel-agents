@@ -1,0 +1,205 @@
+{
+  "updatedAt": "2026-11-28T01:40:00.000Z",
+  "usage": {
+    "weeklyPct": 37
+  },
+  "botRooms": [
+    {
+      "id": "notes",
+      "name": "Notes",
+      "bots": [
+        {
+          "id": "quill",
+          "name": "Quill",
+          "role": "Notes",
+          "avatar": {
+            "shape": "sphere",
+            "color": "#2f8cff"
+          },
+          "status": "active",
+          "lastActiveAt": "2026-11-28T01:36:00.000Z",
+          "routines": [
+            {
+              "name": "Inbox sweep",
+              "enabled": true,
+              "schedule": "*/15 8-23 * * *",
+              "nextRunAt": "2026-11-28T13:15:00.000Z"
+            }
+          ],
+          "activeSubagents": 2
+        },
+        {
+          "id": "pebble",
+          "name": "Pebble",
+          "role": "Clippings",
+          "avatar": {
+            "shape": "blob",
+            "color": "#2ecc71"
+          },
+          "status": "idle",
+          "lastActiveAt": "2026-11-28T00:12:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "name": "Research",
+      "bots": [
+        {
+          "id": "lumen",
+          "name": "Lumen",
+          "role": "Reading",
+          "avatar": {
+            "shape": "capsule",
+            "color": "#8f5bff"
+          },
+          "status": "active",
+          "lastActiveAt": "2026-11-28T01:22:00.000Z"
+        },
+        {
+          "id": "nimbus",
+          "name": "Nimbus",
+          "role": "Sources",
+          "avatar": {
+            "shape": "sphere",
+            "color": "#ff8a1f"
+          },
+          "status": "away",
+          "lastActiveAt": "2026-11-27T18:40:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "bots": [
+        {
+          "id": "harbor",
+          "name": "Harbor",
+          "role": "Mail",
+          "avatar": {
+            "shape": "capsule",
+            "color": "#ff2d9b"
+          },
+          "status": "active",
+          "lastActiveAt": "2026-11-28T01:05:00.000Z",
+          "routines": [
+            {
+              "name": "Weekly digest",
+              "enabled": false,
+              "schedule": "0 9 * * 1-5",
+              "timing": "America/New_York"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "bots": [
+        {
+          "id": "piper",
+          "name": "Piper",
+          "role": "Schedule",
+          "avatar": {
+            "shape": "blob",
+            "color": "#ff3b4f"
+          },
+          "status": "idle",
+          "lastActiveAt": "2026-11-28T00:48:00.000Z"
+        }
+      ]
+    }
+  ],
+  "machines": [
+    {
+      "id": "homeserver",
+      "name": "Homeserver",
+      "agents": [
+        {
+          "id": "th-hs-campus",
+          "project": "campus",
+          "status": "running",
+          "model": "grok-4",
+          "provider": "xai",
+          "updatedAt": "2026-11-28T01:32:00.000Z"
+        },
+        {
+          "id": "th-hs-ledger",
+          "project": "ledger",
+          "status": "running",
+          "model": "grok-4",
+          "provider": "xai",
+          "updatedAt": "2026-11-28T01:05:00.000Z"
+        },
+        {
+          "id": "th-hs-notes",
+          "project": "notes",
+          "status": "idle",
+          "model": "grok-3",
+          "provider": "xai",
+          "updatedAt": "2026-11-28T00:40:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "mac",
+      "name": "Mac",
+      "agents": [
+        {
+          "id": "th-mac-site",
+          "project": "site",
+          "status": "running",
+          "model": "composer-2.5",
+          "provider": "cursor",
+          "updatedAt": "2026-11-28T01:18:00.000Z"
+        },
+        {
+          "id": "th-mac-campus",
+          "project": "campus",
+          "status": "settled",
+          "model": "composer-2.5",
+          "provider": "cursor",
+          "updatedAt": "2026-11-27T18:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "t1",
+      "name": "T1",
+      "agents": [
+        {
+          "id": "th-t1-ledger",
+          "project": "ledger",
+          "status": "error",
+          "model": "grok-4",
+          "provider": "xai",
+          "updatedAt": "2026-11-28T00:50:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "name": "T2",
+      "agents": [
+        {
+          "id": "th-t2-notes",
+          "project": "notes",
+          "status": "idle",
+          "model": "grok-3",
+          "provider": "xai",
+          "updatedAt": "2026-11-28T01:00:00.000Z"
+        },
+        {
+          "id": "th-t2-site",
+          "project": "site",
+          "status": "settled",
+          "model": "composer-2.5",
+          "provider": "cursor",
+          "updatedAt": "2026-11-26T12:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}
